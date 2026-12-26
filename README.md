@@ -4,7 +4,7 @@ Firmware that counts and sizes red blood cells and platelets from the electrical
 
 Our team's entry for Problem Statement 01 of the **Innovolt Winter Hackathon**, hosted by EESA, IIT Indore, with Bioline India as sponsor.
 
-> **Status: just started.** This repository has no code yet. The sections below describe what we are building.
+> **Status: early.** Layer 1 (pulse capture) has a first working version. The other parts are not started.
 >
 > **Academic exercise only.** Not for clinical or diagnostic use.
 
@@ -44,7 +44,7 @@ No analyser or microcontroller is needed. The generator replaces the blood and s
 | Part | Language | Purpose | Status |
 |---|---|---|---|
 | Pulse generator | Python | Creates realistic pulse streams with the correct answer for every cell | Not started |
-| Firmware | C, FreeRTOS | Captures, measures, classifies and reports | Not started |
+| Firmware | C, FreeRTOS | Captures, measures, classifies and reports | Capture: first version. Rest: not started |
 | Behavioural model | C++ or SystemC | Second version of the same logic; must match the firmware's output | Not started |
 | Test bench | Python | Reports accuracy, latency, memory and CPU load | Not started |
 | FPGA pulse detector | Verilog | Stretch goal: pulse detection in hardware | Not started |
@@ -92,4 +92,27 @@ git clone https://github.com/yuvrajiitd/Innovolt.git
 cd Innovolt
 ```
 
-Build and run steps will be added here with the first code.
+Build everything and run the tests (about 10 seconds):
+
+```sh
+make test
+```
+
+This runs the same capture code on the laptop and on an emulated Cortex-M4, and checks that both find every cell in nine test streams. To run it on your own sample file:
+
+```sh
+make
+build/capture_host stream.bin > pulses.csv
+```
+
+A sample file holds 16-bit little-endian values: impedance, scatter, impedance, scatter, and so on.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `firmware/include/pulse_queue.h` | The pulse record passed to the classifier, and the queue |
+| `firmware/src/capture.c` | Filter, baseline tracker and pulse detector |
+| `firmware/src/dma_buffer.c` | DMA double buffer |
+| `firmware/host/`, `firmware/qemu/` | Laptop and Cortex-M4 programs around the same code |
+| `tests/` | Unit tests, and streams checked against the true answer |
