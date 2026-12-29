@@ -3,6 +3,8 @@ import pandas as pd
 import json
 from pathlib import Path
 
+from edge_case_generator import check_faults
+
 dataset_dir = Path(__file__).resolve().parent / "datasets"
 
 passed = 0
@@ -68,6 +70,11 @@ for folder in folders:
         assert (
             folder / "signals.bin"
         ).stat().st_size == 4 * n
+
+        # Check that the named faults are really present
+        check_faults(
+            metadata["case"], binary_data, truth, metadata["faults"]
+        )
 
         # Verify burst dataset
         if metadata["case"] == "burst":
