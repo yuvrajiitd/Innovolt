@@ -173,6 +173,36 @@ def write_dataset(root, case, level, seed):
     print(f"GENERATED: {folder.name} | {len(labels)} cells")
 
 
+def check_faults(case, pairs, truth, faults):
+    """Check that a base dataset really contains the faults its name promises."""
+    n = len(pairs)
+    t = np.arange(n)/FS
+    recorded = {(f["type"], f.get("channel")) for f in faults}
+    if case in ("drift", "combined_1"):
+        tenth = n//10
+        rise = np.median(pairs[-tenth:].astype(float), axis=0) - np.median(pairs[:tenth].astype(float), axis=0)
+        assert (rise > (30, 10)).all(), "Baseline drift missing"
+    if case in ("coincidence", "combined_1"):
+        cells = truth[truth["condition"] == "coincidence"]
+        assert len(cells) == 6 and cells["overlap"].all(), "Coincident cells missing"
+    if case in ("saturation", "combined_2"):
+        window = (t >= 4.01e-3) & (t < 4.99e-3)
+        assert np.all(pairs[window, 0] == ADC_MAX), "Impedance not saturated"
+        assert ("saturation", "impedance") in recorded, "Saturation not in metadata"
+    if case in ("dead_channel", "combined_2"):
+        window = (t >= 4.01e-3) & (t < 6.99e-3)
+        assert np.all(pairs[window, 1] == 0), "Scatter channel not dead"
+        assert ("dead_channel", "scatter") in recorded, "Dead channel not in metadata"
+    if case in ("clog", "combined_3"):
+        assert (truth["condition"] == "clog").any(), "Clogged cells missing"
+        assert ("partial_clog", None) in recorded, "Clog not in metadata"
+    if case in ("high_concentration", "combined_3"):
+        # Rate outside the 3-7 ms clog window: 30,000 cells/s, not the usual 10,000.
+        times = truth["peak_sample"]/FS
+        rate = ((times < 3e-3) | (times > 7e-3)).sum()/6e-3
+        assert rate > 20000, "Cell rate too low"
+
+
 def validate(folder):
     metadata = json.loads((folder/"metadata.json").read_text(encoding="utf-8"))
     samples = pd.read_csv(folder/"signals.csv")
@@ -193,6 +223,7 @@ def validate(folder):
     assert ((truth["start_sample"] <= truth["peak_sample"]) &
             (truth["peak_sample"] < truth["end_sample"])).all(), "Centre outside model window"
     case = metadata["case"]
+    check_faults(case, pairs, truth, metadata["faults"])
     if "dma_block_samples" in metadata:
         assert n % DMA_BLOCK == 0, "New stream is not DMA-block aligned"
     if case == "burst":

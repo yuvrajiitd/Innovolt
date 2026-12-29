@@ -154,7 +154,7 @@ def generate_dataset(case, noise_std, seed=42):
     duration = 0.01
     rate = 10_000
 
-    if case == ["high_concentration","combined_3"]:
+    if case in ["high_concentration","combined_3"]:
         rate = 30_000
 
     if case == "burst":
@@ -185,7 +185,7 @@ def generate_dataset(case, noise_std, seed=42):
     # 5. SPECIAL CELL EVENTS
     # ======================================
 
-    if case == ["coincidence", "combined_1"]:
+    if case in ["coincidence", "combined_1"]:
 
         special_cells = [
 
@@ -352,7 +352,7 @@ def generate_dataset(case, noise_std, seed=42):
             "centre_time_s": bubble_time
         })
 
-    if case == ["clog","combined_3"]:
+    if case in ["clog","combined_3"]:
 
         faults.append({
             "type": "partial_clog",
@@ -382,7 +382,7 @@ def generate_dataset(case, noise_std, seed=42):
     # 9. BASELINE DRIFT
     # ======================================
 
-    if case == ["drift","combined_1"]:
+    if case in ["drift","combined_1"]:
 
         linear_drift = 100 * t / duration
 
@@ -403,7 +403,7 @@ def generate_dataset(case, noise_std, seed=42):
     # 10. ADC SATURATION
     # ======================================
 
-    if case == ["saturation","combined_2"]:
+    if case in ["saturation","combined_2"]:
 
         mask = (t >= 4e-3) & (t < 5e-3)
 
@@ -420,7 +420,7 @@ def generate_dataset(case, noise_std, seed=42):
     # 11. DEAD SENSOR CHANNEL
     # ======================================
 
-    if case == ["dead_channel","combined_2"]:
+    if case in ["dead_channel","combined_2"]:
 
         mask = (t >= 4e-3) & (t < 7e-3)
 
@@ -650,4 +650,4 @@ if __name__ == "__main__":
         impedance,
         scatter,
         "Baseline Drift with Noise"
-    )
+    )
